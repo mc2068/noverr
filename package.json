@@ -1,0 +1,15 @@
+{
+  "name": "noverr",
+  "version": "1.0.0",
+  "description": "Boutique de démonstration de bonnets en 3D, avec Three.js et Blender",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/produit.js --bundle --minify --format=esm --external:./accueil/accueil.js --outfile=docs/produit.js",
+    "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}

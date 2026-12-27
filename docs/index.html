@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOVERR, bonnets d’altitude</title>
+<meta name="description" content="Bonnets NOVERR : quatre modèles, huit couleurs unies. Site de démonstration.">
+<link rel="icon" href="data:,">
+<style>
+  :root{--nuit:#04090f;--givre:#eef3f8;--brume:#b9c8d7;--marge:clamp(20px,5.4vw,92px);--titre:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif}
+  *{box-sizing:border-box}
+  html{background:var(--nuit);color:var(--givre);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+  body{margin:0;font:400 17px/1.5 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+  h1,h2,p{margin:0}
+  h1,h2{font-family:var(--titre);font-weight:600;letter-spacing:-.03em;text-wrap:balance}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  .scene{position:relative;height:100vh;height:100svh;min-height:540px;overflow:hidden;background:var(--nuit)}
+  .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .bonnet{z-index:2;pointer-events:none;visibility:hidden}
+  .scene::before,.scene::after{content:"";position:absolute;z-index:1;inset:0;opacity:var(--voile,1);pointer-events:none}
+  .scene::before{background:linear-gradient(#04090fcc,#04090f00 22%)}
+  .scene::after{background:linear-gradient(80deg,#04090fe6 4%,#04090f8c 30%,#04090f00 56%),linear-gradient(0deg,#04090fb3,#04090f00 42%)}
+  .marque{position:absolute;z-index:5;left:var(--marge);top:clamp(18px,4vh,38px);font:700 24px/1 var(--titre);letter-spacing:.01em;color:inherit;text-decoration:none}
+  .demo{position:absolute;z-index:5;right:calc(var(--marge) + 54px);top:clamp(18px,4vh,38px);font-size:15px;line-height:24px;color:var(--brume)}
+  .prise{position:absolute;z-index:3;inset:0 0 0 38%;cursor:grab;touch-action:pan-y;outline:0;display:none}
+  .arrive .prise{display:block}
+  .prise:active{cursor:grabbing}
+  .prise:focus-visible::after{content:"";position:absolute;inset:14px;border:2px solid var(--givre);border-radius:18px}
+
+  .ouvrir-sac{position:absolute;z-index:5;right:calc(var(--marge) - 8px);top:calc(clamp(18px,4vh,38px) - 12px);width:48px;height:48px;display:grid;place-items:center;border-radius:14px;transition:background-color .18s}
+  .ouvrir-sac:hover,.retour:hover{background:#ffffff1f}
+  .ouvrir-sac svg{width:30px;height:30px}
+  .compte{position:absolute;right:0;bottom:1px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:var(--givre);color:#07111b;font:700 14px/21px var(--titre);font-variant-numeric:tabular-nums}
+  .compte:empty{display:none}
+
+  /* neige, vent, laine : à côté du bonnet */
+  .temps{position:absolute;z-index:4;right:calc(var(--marge) - 14px);bottom:clamp(20px,5.5vh,56px);display:flex;gap:6px;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+  .arrive .temps{opacity:1;visibility:visible;transition-delay:0s}
+  .temps button{height:44px;padding:0 16px;border-radius:22px;background:#07111b99;box-shadow:inset 0 0 0 1px #ffffff38;transition:background-color .18s,color .18s,transform .15s ease-out}
+  .temps button:hover{background:#22354899}.temps button:active,.principal:active{transform:scale(.96)}
+  .temps [aria-pressed=true]{background:var(--givre);color:#07111b}
+  .arrive.loupe .fiche{opacity:0;visibility:hidden;transition-delay:0s}.loupe .prise{inset:0;cursor:grab;background:linear-gradient(#04090fd9,#04090f8c 90px,transparent 210px)}
+  .achat{display:flex;gap:12px;align-items:flex-end;margin-top:clamp(10px,2.2vh,22px)}
+  .achat label{font-size:15px;color:var(--brume)}
+  .achat input{display:block;width:210px;height:48px;margin-top:4px;padding:0 14px;border:0;border-radius:12px;background:#07111b99;box-shadow:inset 0 0 0 1px #ffffff52;color:var(--givre);font:600 19px/1 var(--titre)}
+  .achat input::placeholder{color:#93a5b7}
+  .achat input:focus{outline:2px solid var(--givre);outline-offset:-1px}
+  .principal{height:48px;padding:0 22px;border-radius:12px;background:var(--givre);color:#07111b;font:600 19px/1 var(--titre);white-space:nowrap;transition:background-color .18s,transform .15s ease-out}
+  .principal:hover{background:#fff}
+
+  .sac{position:fixed;inset:0 0 0 auto;width:min(440px,100vw);height:100dvh;max-height:none;max-width:none;margin:0;padding:22px 26px;border:0;background:#0c1824;color:var(--givre);overflow:auto;transition:transform .38s cubic-bezier(.2,.8,.2,1),overlay .38s allow-discrete,display .38s allow-discrete;transform:translateX(100%)}
+  .sac[open]{transform:none;display:flex;flex-direction:column}
+  @starting-style{.sac[open]{transform:translateX(100%)}}
+  .sac::backdrop{background:#04090f99}
+  .sac header{display:flex;justify-content:space-between;align-items:center}
+  .sac h3{margin:0;font:600 34px/1.1 var(--titre);letter-spacing:-.02em}
+  .fermer{height:44px;padding:0 14px;margin-right:-14px;border-radius:12px}.fermer:hover{background:#ffffff1a}
+  .sac ul{list-style:none;margin:14px 0 0;padding:0;flex:1}
+  .sac li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;padding:16px 0;box-shadow:inset 0 -1px #ffffff1f}
+  .sac li img{width:92px;height:92px;object-fit:contain}
+  .ligne{display:flex;flex-direction:column}.ligne>b,.somme{font:600 21px/1.25 var(--titre)}.somme{font-variant-numeric:tabular-nums}
+  .nuance{font-size:16px;color:var(--brume);line-height:1.35}
+  .quantite{display:flex;align-items:center;margin:6px 0 0 -10px}.quantite button{width:44px;height:44px;border-radius:12px;font-size:22px;line-height:1}.quantite button:hover{background:#ffffff1a}.quantite span{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+  .rien{display:none;margin:auto 0;color:var(--brume);text-wrap:pretty}.vide .rien{display:block}.vide ul,.vide footer{display:none}
+  .total{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 14px;font-size:18px}.total b{font:600 30px/1 var(--titre);font-variant-numeric:tabular-nums}
+  .commander{width:100%;height:54px}
+  .avis{min-height:3em;margin-top:12px;font-size:16px;text-wrap:pretty}
+
+  /* les deux textes : devant le grimpeur, puis devant la montagne */
+  .texte{position:absolute;z-index:4;left:var(--marge);bottom:clamp(20px,5.5vh,56px);transition:opacity .35s,transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s .35s;opacity:0;visibility:hidden;transform:translateY(18px)}
+  body.pret:not(.dedans) .accroche,.arrive .fiche{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+  .dedans .accroche{transform:translateX(-28px);transition-duration:.25s}
+  h1{font-size:clamp(44px,min(6.9vw,13.5vh),122px);line-height:.92;max-width:6.2em}
+  .invite{margin:clamp(14px,3.2vh,34px) 0 6px;font-size:17px}
+  .portes{display:flex;gap:4px;margin-left:-12px}
+  .portes button{width:clamp(96px,8.6vw,128px);padding:8px 8px 10px;border-radius:16px;text-align:center;transition:background-color .18s,transform .15s ease-out}
+  .portes img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;transition:transform .35s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 10px 14px #0007)}
+  .portes b{display:block;font:600 19px/1.2 var(--titre)}
+  .portes span{font-size:15px;color:var(--brume);font-variant-numeric:tabular-nums}
+  .portes button:hover{background:#ffffff14}.portes button:hover img{transform:translateY(-4px) scale(1.05)}.portes button:active{transform:scale(.96)}
+
+  h2{font-size:clamp(46px,min(7.4vw,15vh),132px);line-height:.92;outline:0}
+  .detail{margin-top:14px;max-width:30ch;font-size:clamp(17px,1.35vw,20px);text-wrap:pretty}
+  fieldset{border:0;padding:0;margin:0;min-width:0}
+  legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .choisi{display:flex;gap:.8em;align-items:baseline;margin-top:clamp(12px,2.6vh,26px);color:var(--brume)}
+  .choisi .prix{font:600 28px/1.2 var(--titre);color:var(--givre);font-variant-numeric:tabular-nums}
+  input[type=radio]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .couleurs{display:flex;margin:4px 0 0 -8px}
+  .couleurs label{position:relative;width:46px;height:46px;display:grid;place-items:center;cursor:pointer;border-radius:50%}
+  .couleurs i{width:28px;height:28px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #ffffff59;transition-property:transform,box-shadow;transition-duration:.18s;transition-timing-function:ease-out}
+  .couleurs label:hover i{transform:scale(1.1)}
+  .couleurs label:active i{transform:scale(.96)}
+  .couleurs label:has(:checked) i{box-shadow:0 0 0 3px #0a1420,0 0 0 5px var(--givre)}
+  .modeles{display:flex;gap:4px;margin:clamp(8px,2vh,20px) 0 0 -14px}
+  .modeles label{position:relative;cursor:pointer;padding:0 14px;height:44px;display:grid;place-items:center;font:600 20px/1 var(--titre);color:var(--brume);border-radius:10px;transition:color .15s}
+  .modeles label:hover,.modeles label:has(:checked){color:var(--givre)}
+  .modeles label::after{content:"";position:absolute;left:14px;right:14px;bottom:5px;height:2px;background:currentColor;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+  .modeles label:has(:checked)::after{transform:none}
+  .retour{position:absolute;z-index:5;left:calc(var(--marge) - 14px);top:calc(clamp(18px,4vh,38px) + 34px);height:44px;padding:0 14px;border-radius:12px;opacity:0;visibility:hidden;transition:opacity .3s,background-color .18s}
+  .arrive .retour{opacity:1;visibility:visible}
+  label:has(:focus-visible),button:focus-visible,a:focus-visible{outline:2px solid var(--givre);outline-offset:-1px}
+  .charge{position:absolute;z-index:6;inset:0;display:grid;place-items:center;background:var(--nuit);color:var(--brume);font-variant-numeric:tabular-nums;pointer-events:none;transition:opacity .6s}
+  .pret .charge{opacity:0}
+  .attente{position:absolute;z-index:4;left:0;right:0;top:50%;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+  .attend .attente{opacity:1}
+
+  @media (max-aspect-ratio:9/10){
+    .scene::after{background:linear-gradient(0deg,#04090ff2 8%,#04090fb3 34%,#04090f00 62%)}
+    .texte{right:var(--marge);bottom:16px}
+    h1{font-size:clamp(38px,11.4vw,72px)}h2{font-size:clamp(42px,13vw,88px)}
+    .invite{margin:10px 0 2px}
+    .portes{margin:0 -10px;gap:0}.portes button{flex:1 1 0;width:auto;padding:6px 2px 8px}.portes b{font-size:17px}
+    .prise{inset:0 0 44%}
+    .detail{margin-top:8px;font-size:16px;max-width:none}.choisi{margin-top:8px}
+    .couleurs{justify-content:space-between;margin:2px -8px 0}.couleurs label{width:44px;height:44px;flex:0 1 44px}
+    .demo{font-size:14px}.temps{bottom:auto;top:calc(clamp(18px,4vh,38px) + 34px);right:calc(var(--marge) - 6px)}.temps button{padding:0 13px;font-size:16px}.retour span{display:none}
+    .achat{gap:8px;margin-top:6px}.achat label{flex:1;min-width:0}.achat input{width:100%}.principal{padding:0 16px;font-size:18px}
+    .modeles{justify-content:space-between;margin:2px -10px 0;gap:0}.modeles label{padding:0 10px;font-size:18px}.modeles label::after{left:10px;right:10px}
+  }
+  @media (max-height:620px) and (min-aspect-ratio:9/10){.scene{min-height:360px}h1,h2{font-size:clamp(34px,11vh,60px)}.portes button{width:84px;padding:4px}.detail{display:none}.invite{margin-top:8px}.choisi{margin-top:4px}.modeles,.achat{margin-top:2px}.couleurs{margin-top:0}.achat label{font-size:0}.temps{bottom:16px}}
+  @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main class="scene">
+  <canvas class="monde" role="img" aria-label="Un grimpeur coiffé d’un bonnet NOVERR, devant la pleine lune et les montagnes"></canvas>
+  <canvas class="bonnet" aria-hidden="true"></canvas>
+  <div class="prise" tabindex="0" role="application" aria-label="Bonnet en 3D qui tourne. Glissez ou utilisez les flèches gauche et droite pour le faire tourner."></div>
+  <a class="marque" href="./">NOVERR</a>
+  <p class="demo">Boutique de démonstration</p>
+  <button class="ouvrir-sac" type="button"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 12.5C8 7.5 10.5 5 15 5s7 2.500 7 7.500V25a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 8 25Z"/><path d="M12.500 5V3.300h5V5M8 12.500h14M11 17.500h8v5h-8ZM8 16.500H5.800V23H8M22 16.500h2.200V23H22"/></svg><span class="compte"></span></button>
+  <button class="retour" type="button">Revenir<span> au grimpeur</span></button>
+  <div class="temps" role="group" aria-label="Autour du bonnet">
+    <button class="neige" type="button" aria-pressed="false">Neige</button>
+    <button class="vent" type="button" aria-pressed="false">Vent</button>
+    <button class="laine" type="button" aria-pressed="false">Voir la laine</button>
+  </div>
+  <section class="texte accroche">
+    <h1>Garde la tête froide.</h1>
+    <p class="invite" id="invite">Choisissez votre bonnet</p>
+    <div class="portes" role="group" aria-labelledby="invite"></div>
+  </section>
+  <section class="texte fiche" aria-label="Le bonnet choisi">
+    <h2 tabindex="-1">Classique</h2>
+    <p class="detail"></p>
+    <p class="choisi" aria-live="polite"><span class="prix">129 DT</span> <span class="teinte">Bleu cobalt</span></p>
+    <fieldset><legend>Couleur</legend><div class="couleurs"></div></fieldset>
+    <fieldset><legend>Modèle</legend><div class="modeles"></div></fieldset>
+    <div class="achat"><label>Votre prénom sur l’écusson<input id="prenom" type="text" placeholder="NOVERR" autocomplete="off" spellcheck="false" dir="auto" enterkeyhint="done"></label><button class="principal ajouter" type="button">Ajouter au sac</button></div>
+  </section>
+  <p class="attente" role="status"></p>
+  <p class="charge" role="status">0 %</p>
+</main>
+<dialog class="sac" aria-labelledby="titre-sac">
+  <header><h3 id="titre-sac">Votre sac</h3><button class="fermer" type="button">Fermer</button></header>
+  <ul></ul>
+  <p class="rien">Votre sac est vide. Choisissez un bonnet, puis touchez « Ajouter au sac ».</p>
+  <footer><p class="total"><span>Total</span><b></b></p><button class="principal commander" type="button">Commander</button><p class="avis" role="status"></p></footer>
+</dialog>
+<script type="module" src="accueil/accueil.js"></script>
+<script type="module" src="produit.js"></script>
+</body>
+</html>
